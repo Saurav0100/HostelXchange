@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getProductById, createTransaction } from "../services/api";
+import { getProductReviews } from "../services/api";
 
 function ProductDetails() {
   const { id } = useParams();
@@ -15,6 +16,11 @@ function ProductDetails() {
   const [rentalStartDate, setRentalStartDate] = useState("");
   const [rentalEndDate, setRentalEndDate] = useState("");
   const [exchangeDetails, setExchangeDetails] = useState("");
+
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
 
   const token = localStorage.getItem("token");
 
@@ -33,6 +39,26 @@ function ProductDetails() {
     };
 
     loadProduct();
+  }, [id]);
+
+  useEffect(() => {
+    const loadReviews = async () => {
+      try {
+        setReviewsLoading(true);
+
+        const data = await getProductReviews(id);
+
+        setReviews(data.reviews || []);
+        setAverageRating(data.averageRating || 0);
+        setTotalReviews(data.totalReviews || 0);
+      } catch (error) {
+        console.error("Unable to load product reviews:", error);
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+
+    loadReviews();
   }, [id]);
 
   const handleTransaction = async (event) => {
@@ -383,6 +409,65 @@ function ProductDetails() {
               <li>Agree on rental duration and return date, if applicable.</li>
               <li>Arrange a safe handover with the seller.</li>
             </ul>
+          </div>
+
+          <div className="details-box product-reviews-section">
+            <div className="reviews-heading">
+              <div>
+                <h2>Customer Reviews</h2>
+                <p>Feedback from students who completed transactions.</p>
+              </div>
+
+              {!reviewsLoading && (
+                <div className="reviews-summary">
+                  <strong>★ {averageRating.toFixed(1)}</strong>
+                  <span>{totalReviews} reviews</span>
+                </div>
+              )}
+            </div>
+
+            {reviewsLoading ? (
+              <p className="reviews-message">Loading reviews...</p>
+            ) : reviews.length === 0 ? (
+              <div className="reviews-empty">
+                <span>⭐</span>
+                <h3>No reviews yet</h3>
+                <p>
+                  Be the first to leave feedback after a completed transaction.
+                </p>
+              </div>
+            ) : (
+              <div className="reviews-list">
+                {reviews.map((review) => (
+                  <article className="review-card" key={review._id}>
+                    <div className="review-card-header">
+                      <div className="reviewer-avatar">
+                        {review.reviewer?.name?.charAt(0).toUpperCase() || "S"}
+                      </div>
+
+                      <div className="reviewer-details">
+                        <strong>{review.reviewer?.name || "Student"}</strong>
+                        <small>
+                          {new Date(review.createdAt).toLocaleDateString()}
+                        </small>
+                      </div>
+                    </div>
+
+                    <div
+                      className="review-stars"
+                      aria-label={`${review.rating} out of 5 stars`}
+                    >
+                      {"★".repeat(review.rating)}
+                      {"☆".repeat(5 - review.rating)}
+                    </div>
+
+                    {review.comment && (
+                      <p className="review-comment">{review.comment}</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

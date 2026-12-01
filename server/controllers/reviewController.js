@@ -136,3 +136,47 @@ exports.getMyReviews = async (req, res) => {
     });
   }
 };
+
+// Get rating summary and reviews for a seller.
+exports.getSellerRating = async (req, res) => {
+  try {
+    const sellerId = req.params.sellerId;
+
+    const reviews = await Review.find({ reviewee: sellerId })
+      .populate("reviewer", "name")
+      .populate("product", "title")
+      .sort({ createdAt: -1 });
+
+    const totalReviews = reviews.length;
+
+    const averageRating = totalReviews
+      ? reviews.reduce((total, review) => total + review.rating, 0) /
+        totalReviews
+      : 0;
+
+    const ratingDistribution = {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
+
+    reviews.forEach((review) => {
+      ratingDistribution[review.rating]++;
+    });
+
+    return res.status(200).json({
+      sellerId,
+      totalReviews,
+      averageRating: Number(averageRating.toFixed(1)),
+      ratingDistribution,
+      reviews,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Could not fetch seller ratings.",
+      error: error.message,
+    });
+  }
+};

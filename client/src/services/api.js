@@ -140,3 +140,6 @@ export const deleteNotification = (id, token) =>
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
+
+export const getProductReviews = (productId) =>
+  apiRequest(`/reviews/product/${productId}`);
