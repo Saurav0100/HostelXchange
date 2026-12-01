@@ -117,3 +117,26 @@ export const changePassword = (passwordData, token) =>
     },
     body: JSON.stringify(passwordData),
   });
+
+export const getMyNotifications = (token) =>
+  apiRequest("/notifications", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+export const markNotificationAsRead = (id, token) =>
+  apiRequest(`/notifications/${id}/read`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+export const markAllNotificationsAsRead = (token) =>
+  apiRequest("/notifications/read-all", {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+export const deleteNotification = (id, token) =>
+  apiRequest(`/notifications/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });

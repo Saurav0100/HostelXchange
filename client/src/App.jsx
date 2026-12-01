@@ -12,6 +12,7 @@ import StudentDashboard from "./pages/StudentDashboard";
 import SellerDashboard from "./pages/SellerDashboard";
 import AddProduct from "./pages/AddProduct";
 import Settings from "./pages/Settings";
+import Notifications from "./pages/Notifications";
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
           <Route path="/seller-dashboard" element={<SellerDashboard />} />
           <Route path="/add-product" element={<AddProduct />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/notifications" element={<Notifications />} />
         </Routes>
       </main>
 

@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { getMyNotifications, markNotificationAsRead } from "../services/api";
 
 function Navbar() {
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
@@ -27,9 +31,36 @@ function Navbar() {
     .map((part) => part[0].toUpperCase())
     .join("");
 
+  const fetchNotifications = async () => {
+    if (!token) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+
+    try {
+      const data = await getMyNotifications(token);
+      setNotifications(data.notifications || []);
+      setUnreadCount(data.unreadCount || 0);
+    } catch (error) {
+      console.error("Failed to fetch notifications:", error.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+
+    if (!token) return;
+
+    const interval = setInterval(fetchNotifications, 30000);
+
+    return () => clearInterval(interval);
+  }, [token]);
+
   const closeMenus = () => {
     setDashboardOpen(false);
     setProfileOpen(false);
+    setNotificationOpen(false);
   };
 
   const handleLogout = () => {
@@ -37,6 +68,27 @@ function Navbar() {
     localStorage.removeItem("user");
     closeMenus();
     navigate("/login");
+  };
+
+  const handleNotificationClick = async (notification) => {
+    try {
+      if (!notification.isRead) {
+        await markNotificationAsRead(notification._id, token);
+
+        setNotifications((previous) =>
+          previous.map((item) =>
+            item._id === notification._id ? { ...item, isRead: true } : item,
+          ),
+        );
+
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+
+      closeMenus();
+      navigate("/notifications");
+    } catch (error) {
+      console.error("Failed to mark notification as read:", error.message);
+    }
   };
 
   return (
@@ -54,9 +106,11 @@ function Navbar() {
           <Link to="/" onClick={closeMenus}>
             Home
           </Link>
+
           <Link to="/marketplace" onClick={closeMenus}>
             Marketplace
           </Link>
+
           <Link to="/compare" onClick={closeMenus}>
             Exchange
           </Link>
@@ -69,6 +123,7 @@ function Navbar() {
                 onClick={() => {
                   setDashboardOpen(!dashboardOpen);
                   setProfileOpen(false);
+                  setNotificationOpen(false);
                 }}
                 aria-expanded={dashboardOpen}
               >
@@ -101,61 +156,138 @@ function Navbar() {
 
         <div className="nav-actions">
           {token ? (
-            <div className="profile-dropdown">
-              <button
-                type="button"
-                className="profile-avatar-btn"
-                onClick={() => {
-                  setProfileOpen(!profileOpen);
-                  setDashboardOpen(false);
-                }}
-                aria-label="Open profile menu"
-                aria-expanded={profileOpen}
-              >
-                {initials || "U"}
-              </button>
+            <>
+              <div className="notification-dropdown">
+                <button
+                  type="button"
+                  className="notification-bell-btn"
+                  onClick={() => {
+                    setNotificationOpen(!notificationOpen);
+                    setDashboardOpen(false);
+                    setProfileOpen(false);
 
-              {profileOpen && (
-                <div className="profile-dropdown-menu">
-                  <div className="profile-menu-header">
-                    <div className="profile-menu-avatar">{initials || "U"}</div>
+                    if (!notificationOpen) {
+                      fetchNotifications();
+                    }
+                  }}
+                  aria-label={`Notifications, ${unreadCount} unread`}
+                  aria-expanded={notificationOpen}
+                >
+                  <span>🔔</span>
 
-                    <div className="profile-menu-user">
-                      <strong>{userName}</strong>
-                      <span>{userEmail || "Student account"}</span>
+                  {unreadCount > 0 && (
+                    <span className="notification-badge">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notificationOpen && (
+                  <div className="notification-dropdown-menu">
+                    <div className="notification-menu-header">
+                      <strong>Notifications</strong>
+                      <span>{unreadCount} unread</span>
                     </div>
+
+                    <div className="notification-menu-list">
+                      {notifications.length === 0 ? (
+                        <p className="notification-empty">
+                          You're all caught up!
+                        </p>
+                      ) : (
+                        notifications.slice(0, 5).map((notification) => (
+                          <button
+                            type="button"
+                            key={notification._id}
+                            className={`notification-item ${
+                              notification.isRead ? "" : "unread"
+                            }`}
+                            onClick={() =>
+                              handleNotificationClick(notification)
+                            }
+                          >
+                            <strong>{notification.title}</strong>
+                            <span>{notification.message}</span>
+                            <small>
+                              {new Date(
+                                notification.createdAt,
+                              ).toLocaleString()}
+                            </small>
+                          </button>
+                        ))
+                      )}
+                    </div>
+
+                    <Link
+                      to="/notifications"
+                      className="view-all-notifications"
+                      onClick={closeMenus}
+                    >
+                      View All Notifications
+                    </Link>
                   </div>
+                )}
+              </div>
 
-                  <div className="profile-menu-divider" />
+              <div className="profile-dropdown">
+                <button
+                  type="button"
+                  className="profile-avatar-btn"
+                  onClick={() => {
+                    setProfileOpen(!profileOpen);
+                    setDashboardOpen(false);
+                    setNotificationOpen(false);
+                  }}
+                  aria-label="Open profile menu"
+                  aria-expanded={profileOpen}
+                >
+                  {initials || "U"}
+                </button>
 
-                  <Link to="/profile" onClick={closeMenus}>
-                    <span>👤</span> My Profile
-                  </Link>
+                {profileOpen && (
+                  <div className="profile-dropdown-menu">
+                    <div className="profile-menu-header">
+                      <div className="profile-menu-avatar">
+                        {initials || "U"}
+                      </div>
 
-                  <Link to="/settings" onClick={closeMenus}>
-                    <span>⚙️</span> Settings
-                  </Link>
+                      <div className="profile-menu-user">
+                        <strong>{userName}</strong>
+                        <span>{userEmail || "Student account"}</span>
+                      </div>
+                    </div>
 
-                  <Link to="/seller-dashboard" onClick={closeMenus}>
-                    <span>📦</span> My Listings
-                  </Link>
+                    <div className="profile-menu-divider" />
 
-                  <Link to="/student-dashboard" onClick={closeMenus}>
-                    <span>📋</span> Transaction History
-                  </Link>
+                    <Link to="/profile" onClick={closeMenus}>
+                      <span>👤</span> My Profile
+                    </Link>
 
-                  <div className="profile-menu-divider" />
+                    <Link to="/settings" onClick={closeMenus}>
+                      <span>⚙️</span> Settings
+                    </Link>
 
-                  <button
-                    type="button"
-                    className="profile-logout-btn"
-                    onClick={handleLogout}
-                  >
-                    <span>↪</span> Logout
-                  </button>
-                </div>
-              )}
-            </div>
+                    <Link to="/seller-dashboard" onClick={closeMenus}>
+                      <span>📦</span> My Listings
+                    </Link>
+
+                    <Link to="/student-dashboard" onClick={closeMenus}>
+                      <span>📋</span> Transaction History
+                    </Link>
+
+                    <div className="profile-menu-divider" />
+
+                    <button
+                      type="button"
+                      className="profile-logout-btn"
+                      onClick={handleLogout}
+                    >
+                      <span>↪</span> Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
             <>
               <Link to="/login" className="login-link">
