@@ -180,3 +180,28 @@ exports.getSellerRating = async (req, res) => {
     });
   }
 };
+
+// Your existing review controller functions:
+// createReview
+// getProductReviews
+// getMyReviews
+// getSellerRating
+
+// ADD THIS AT THE BOTTOM
+exports.getMyGivenReviews = async (req, res) => {
+  try {
+    const reviews = await Review.find({
+      reviewer: req.user.id,
+    })
+      .populate("reviewee", "name")
+      .populate("product", "title")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({ reviews });
+  } catch (error) {
+    console.error("Get given reviews error:", error);
+    return res.status(500).json({
+      message: "Unable to fetch reviews.",
+    });
+  }
+};

@@ -141,8 +141,29 @@ export const deleteNotification = (id, token) =>
     headers: { Authorization: `Bearer ${token}` },
   });
 
+export const getMyReviews = (token) =>
+  apiRequest("/reviews/my-reviews", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+export const getMyGivenReviews = (token) =>
+  apiRequest("/reviews/given-reviews", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
 export const getProductReviews = (productId) =>
   apiRequest(`/reviews/product/${productId}`);
 
 export const getSellerRating = (sellerId) =>
   apiRequest(`/reviews/seller/${sellerId}`);
+
+export const createReview = (reviewData, token) =>
+  apiRequest("/reviews", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(reviewData),
+  });

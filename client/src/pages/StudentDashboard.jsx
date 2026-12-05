@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getMyTransactions, updateTransactionStatus } from "../services/api";
+import {
+  getMyTransactions,
+  updateTransactionStatus,
+  createReview,
+  getMyReviews,
+} from "../services/api";
 
 function StudentDashboard() {
   const [transactions, setTransactions] = useState([]);
+  const [reviewedTransactionIds, setReviewedTransactionIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
+
+  const [reviewingId, setReviewingId] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSuccess, setReviewSuccess] = useState("");
 
   const token = localStorage.getItem("token");
   const currentUser = JSON.parse(localStorage.getItem("user") || "null");
@@ -23,16 +35,31 @@ function StudentDashboard() {
       setLoading(true);
       setError("");
 
-      const data = await getMyTransactions(token);
-      const allTransactions = data.transactions || [];
+      const [transactionData, reviewData] = await Promise.all([
+        getMyTransactions(token),
+        getMyReviews(token),
+      ]);
+
+      const allTransactions = transactionData.transactions || [];
 
       const myPurchases = allTransactions.filter((transaction) => {
         const buyerId = transaction.buyer?._id || transaction.buyer;
-
         return buyerId?.toString() === currentUserId?.toString();
       });
 
       setTransactions(myPurchases);
+
+      setReviewedTransactionIds(
+        (reviewData.reviews || [])
+          .filter((review) => {
+            const reviewerId = review.reviewer?._id || review.reviewer;
+            return reviewerId?.toString() === currentUserId?.toString();
+          })
+          .map((review) => {
+            const transactionId = review.transaction?._id || review.transaction;
+            return transactionId?.toString();
+          }),
+      );
     } catch (err) {
       setError(err.message || "Unable to load transactions.");
     } finally {
@@ -55,12 +82,47 @@ function StudentDashboard() {
 
     try {
       setUpdatingId(transactionId);
-
       await updateTransactionStatus(transactionId, status, token);
-
       await loadTransactions();
     } catch (err) {
       setError(err.message || `Unable to ${action} transaction.`);
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
+  const handleSubmitReview = async (transactionId) => {
+    setReviewError("");
+    setReviewSuccess("");
+
+    if (!rating || rating < 1 || rating > 5) {
+      setReviewError("Please select a rating from 1 to 5.");
+      return;
+    }
+
+    try {
+      setUpdatingId(transactionId);
+
+      await createReview(
+        {
+          transactionId,
+          rating,
+          comment: comment.trim(),
+        },
+        token,
+      );
+
+      setReviewedTransactionIds((previous) => [
+        ...previous,
+        transactionId.toString(),
+      ]);
+
+      setReviewingId("");
+      setRating(5);
+      setComment("");
+      setReviewSuccess("Your review was submitted successfully.");
+    } catch (err) {
+      setReviewError(err.message || "Unable to submit review.");
     } finally {
       setUpdatingId("");
     }
@@ -107,6 +169,9 @@ function StudentDashboard() {
           {transactions.map((transaction) => {
             const product = transaction.product;
             const isUpdating = updatingId === transaction._id;
+            const hasReviewed = reviewedTransactionIds.includes(
+              transaction._id.toString(),
+            );
 
             return (
               <article className="buyer-transaction-card" key={transaction._id}>
@@ -185,11 +250,96 @@ function StudentDashboard() {
                       <Link to={`/product/${product._id}`}>View Product</Link>
                     )}
                   </div>
+
+                  {transaction.status === "Completed" && (
+                    <div className="transaction-review-area">
+                      {hasReviewed ? (
+                        <p className="review-submitted-message">
+                          ★ You have already reviewed this transaction.
+                        </p>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="open-review-btn"
+                            onClick={() => {
+                              setReviewingId(
+                                reviewingId === transaction._id
+                                  ? ""
+                                  : transaction._id,
+                              );
+                              setReviewError("");
+                              setReviewSuccess("");
+                            }}
+                          >
+                            Write a Review
+                          </button>
+
+                          {reviewingId === transaction._id && (
+                            <div className="transaction-review-form">
+                              <h4>Rate Your Experience</h4>
+
+                              <div className="review-rating-selector">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <button
+                                    type="button"
+                                    key={star}
+                                    className={star <= rating ? "selected" : ""}
+                                    onClick={() => setRating(star)}
+                                    aria-label={`Rate ${star} out of 5`}
+                                  >
+                                    ★
+                                  </button>
+                                ))}
+                              </div>
+
+                              <label htmlFor={`review-${transaction._id}`}>
+                                Your feedback
+                              </label>
+
+                              <textarea
+                                id={`review-${transaction._id}`}
+                                value={comment}
+                                onChange={(event) =>
+                                  setComment(event.target.value)
+                                }
+                                maxLength={1000}
+                                placeholder="Share your experience with this student..."
+                              />
+
+                              <small>{comment.length}/1000 characters</small>
+
+                              {reviewError && (
+                                <p className="review-error">{reviewError}</p>
+                              )}
+
+                              <button
+                                type="button"
+                                className="submit-review-btn"
+                                disabled={isUpdating}
+                                onClick={() =>
+                                  handleSubmitReview(transaction._id)
+                                }
+                              >
+                                {isUpdating ? "Submitting..." : "Submit Review"}
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </article>
             );
           })}
         </div>
+      )}
+
+      {reviewSuccess && (
+        <p className="review-success-message" role="status">
+          {reviewSuccess}
+        </p>
       )}
     </div>
   );

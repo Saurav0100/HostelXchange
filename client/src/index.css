@@ -5427,7 +5427,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Seller Rating Summary */
 .seller-rating-summary {
   margin-top: 15px;
@@ -5485,4 +5484,171 @@ textarea:focus-visible {
   margin-top: 12px;
   color: #77827b;
   font-size: 13px;
+}
+
+/* Transaction Review Form */
+.transaction-review-area {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid #e7e9e3;
+}
+
+.open-review-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #103f30;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.transaction-review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 18px;
+  background: #fff9eb;
+  border-radius: 10px;
+}
+
+.transaction-review-form h4 {
+  color: #103f30;
+}
+
+.review-rating-selector {
+  display: flex;
+  gap: 5px;
+}
+
+.review-rating-selector button {
+  border: none;
+  background: transparent;
+  color: #c9c9c9;
+  font-size: 29px;
+  cursor: pointer;
+}
+
+.review-rating-selector button.selected {
+  color: #e2a500;
+}
+
+.transaction-review-form label {
+  color: #103f30;
+  font-weight: 600;
+}
+
+.transaction-review-form textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  border: 1px solid #dce6df;
+  border-radius: 7px;
+  resize: vertical;
+  font: inherit;
+}
+
+.transaction-review-form small {
+  color: #77827b;
+  text-align: right;
+}
+
+.submit-review-btn {
+  align-self: flex-start;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 7px;
+  background: #087f62;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-review-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.review-error {
+  color: #c0392b;
+  font-size: 13px;
+}
+
+.review-success-message,
+.review-submitted-message {
+  margin-top: 12px;
+  color: #087f62;
+  font-weight: 600;
+}
+
+/* Seller transaction reviews */
+
+.transaction-review-form {
+  width: 100%;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.transaction-review-form h3 {
+  margin-bottom: 12px;
+}
+
+.transaction-review-stars {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.review-star {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 30px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.review-star.active {
+  color: #f59e0b;
+}
+
+.transaction-review-form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+}
+
+.transaction-review-counter {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #64748b;
+  text-align: right;
+}
+
+.transaction-review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.transaction-review-success {
+  color: #15803d;
+  margin-bottom: 12px;
+}
+
+.transaction-review-error {
+  color: #dc2626;
+  margin-top: 10px;
+}
+
+.transaction-review-submitted {
+  color: #15803d;
+  font-weight: 600;
 }

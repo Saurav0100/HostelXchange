@@ -5,6 +5,8 @@ import {
   deleteProduct,
   getMyTransactions,
   updateTransactionStatus,
+  getMyGivenReviews,
+  createReview,
 } from "../services/api";
 
 function SellerDashboard() {
@@ -14,6 +16,13 @@ function SellerDashboard() {
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState("");
   const [updatingId, setUpdatingId] = useState("");
+
+  const [reviewedTransactionIds, setReviewedTransactionIds] = useState([]);
+  const [reviewingId, setReviewingId] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSuccess, setReviewSuccess] = useState("");
 
   const token = localStorage.getItem("token");
   const currentUser = JSON.parse(localStorage.getItem("user") || "null");
@@ -30,13 +39,22 @@ function SellerDashboard() {
       setLoading(true);
       setError("");
 
-      const [productData, transactionData] = await Promise.all([
+      const [productData, transactionData, reviewData] = await Promise.all([
         getMyProducts(token),
         getMyTransactions(token),
+        getMyGivenReviews(token),
       ]);
 
       setProducts(productData.products || []);
       setTransactions(transactionData.transactions || []);
+
+      setReviewedTransactionIds(
+        (reviewData.reviews || []).map((review) =>
+          typeof review.transaction === "object"
+            ? review.transaction._id
+            : review.transaction,
+        ),
+      );
     } catch (err) {
       setError(err.message || "Unable to load dashboard.");
     } finally {
@@ -87,6 +105,31 @@ function SellerDashboard() {
     }
   };
 
+  const handleSubmitReview = async (transactionId) => {
+    try {
+      setReviewError("");
+      setReviewSuccess("");
+
+      await createReview(
+        {
+          transactionId,
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        },
+        token,
+      );
+
+      setReviewedTransactionIds((previous) => [...previous, transactionId]);
+
+      setReviewingId("");
+      setReviewRating(5);
+      setReviewComment("");
+      setReviewSuccess("Your review has been submitted successfully.");
+    } catch (err) {
+      setReviewError(err.message || "Unable to submit review.");
+    }
+  };
+
   const formatPrice = (product) => {
     if (product.listingType === "Exchange") return "Exchange";
 
@@ -103,6 +146,15 @@ function SellerDashboard() {
     return (
       sellerId?.toString() === currentUserId?.toString() &&
       ["Pending", "Accepted"].includes(transaction.status)
+    );
+  });
+
+  const completedTransactions = transactions.filter((transaction) => {
+    const sellerId = transaction.seller?._id || transaction.seller;
+
+    return (
+      sellerId?.toString() === currentUserId?.toString() &&
+      transaction.status === "Completed"
     );
   });
 
@@ -244,6 +296,143 @@ function SellerDashboard() {
           </section>
 
           {/* Seller listings */}
+
+          {/* Completed transactions and buyer reviews */}
+          <section className="dashboard-section">
+            <div className="dashboard-section-heading">
+              <div>
+                <span className="dashboard-eyebrow">TRANSACTION HISTORY</span>
+                <h2>Completed Transactions</h2>
+              </div>
+            </div>
+
+            {reviewSuccess && (
+              <p className="transaction-review-success">{reviewSuccess}</p>
+            )}
+
+            {completedTransactions.length === 0 ? (
+              <div className="dashboard-empty-message">
+                <p>No completed transactions yet.</p>
+              </div>
+            ) : (
+              <div className="transaction-list">
+                {completedTransactions.map((transaction) => {
+                  const buyer = transaction.buyer;
+                  const product = transaction.product;
+                  const isReviewed = reviewedTransactionIds.includes(
+                    transaction._id,
+                  );
+                  const isReviewing = reviewingId === transaction._id;
+
+                  return (
+                    <article className="transaction-card" key={transaction._id}>
+                      <div className="transaction-card-info">
+                        <span className="seller-listing-category">
+                          {transaction.listingType}
+                        </span>
+
+                        <h3>{product?.title || "Product unavailable"}</h3>
+
+                        <p>Buyer: {buyer?.name || "Student"}</p>
+
+                        <span className="listing-status completed">
+                          Completed
+                        </span>
+                      </div>
+
+                      <div className="transaction-card-actions">
+                        {isReviewed ? (
+                          <span className="transaction-review-submitted">
+                            ✓ Buyer reviewed
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="accept-request-btn"
+                            onClick={() => {
+                              setReviewingId(transaction._id);
+                              setReviewError("");
+                              setReviewSuccess("");
+                            }}
+                          >
+                            Review Buyer
+                          </button>
+                        )}
+                      </div>
+
+                      {isReviewing && !isReviewed && (
+                        <div className="transaction-review-form">
+                          <h3>Rate your experience with the buyer</h3>
+
+                          <div className="transaction-review-stars">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                className={
+                                  star <= reviewRating
+                                    ? "review-star active"
+                                    : "review-star"
+                                }
+                                onClick={() => setReviewRating(star)}
+                                aria-label={`Rate ${star} out of 5`}
+                              >
+                                ★
+                              </button>
+                            ))}
+                          </div>
+
+                          <textarea
+                            value={reviewComment}
+                            onChange={(e) => setReviewComment(e.target.value)}
+                            placeholder="Share your experience with this buyer (optional)"
+                            maxLength={1000}
+                            rows={4}
+                          />
+
+                          <p className="transaction-review-counter">
+                            {reviewComment.length}/1000 characters
+                          </p>
+
+                          {reviewError && (
+                            <p className="transaction-review-error">
+                              {reviewError}
+                            </p>
+                          )}
+
+                          <div className="transaction-review-buttons">
+                            <button
+                              type="button"
+                              className="accept-request-btn"
+                              onClick={() =>
+                                handleSubmitReview(transaction._id)
+                              }
+                            >
+                              Submit Review
+                            </button>
+
+                            <button
+                              type="button"
+                              className="reject-request-btn"
+                              onClick={() => {
+                                setReviewingId("");
+                                setReviewError("");
+                                setReviewRating(5);
+                                setReviewComment("");
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           <section className="dashboard-section">
             <div className="dashboard-section-heading">
               <div>
