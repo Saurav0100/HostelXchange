@@ -143,3 +143,6 @@ export const deleteNotification = (id, token) =>
 
 export const getProductReviews = (productId) =>
   apiRequest(`/reviews/product/${productId}`);
+
+export const getSellerRating = (sellerId) =>
+  apiRequest(`/reviews/seller/${sellerId}`);

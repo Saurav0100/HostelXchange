@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getProductById, createTransaction } from "../services/api";
 import { getProductReviews } from "../services/api";
+import { getSellerRating } from "../services/api";
 
 function ProductDetails() {
   const { id } = useParams();
@@ -21,6 +22,9 @@ function ProductDetails() {
   const [averageRating, setAverageRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
   const [reviewsLoading, setReviewsLoading] = useState(true);
+
+  const [sellerRating, setSellerRating] = useState(null);
+  const [sellerRatingLoading, setSellerRatingLoading] = useState(true);
 
   const token = localStorage.getItem("token");
 
@@ -60,6 +64,30 @@ function ProductDetails() {
 
     loadReviews();
   }, [id]);
+
+  useEffect(() => {
+    const loadSellerRating = async () => {
+      if (!product?.seller) {
+        setSellerRatingLoading(false);
+        return;
+      }
+
+      const sellerId = product.seller?._id || product.seller;
+
+      try {
+        setSellerRatingLoading(true);
+
+        const data = await getSellerRating(sellerId);
+        setSellerRating(data);
+      } catch (error) {
+        console.error("Unable to load seller rating:", error);
+      } finally {
+        setSellerRatingLoading(false);
+      }
+    };
+
+    loadSellerRating();
+  }, [product?.seller]);
 
   const handleTransaction = async (event) => {
     event.preventDefault();
@@ -393,6 +421,42 @@ function ProductDetails() {
                 <small>📍 {product.location}</small>
               </div>
             </div>
+
+            {sellerRatingLoading ? (
+              <p className="seller-rating-loading">Loading seller rating...</p>
+            ) : sellerRating ? (
+              <div className="seller-rating-summary">
+                <div className="seller-rating-score">
+                  <strong>★ {sellerRating.averageRating.toFixed(1)}</strong>
+                  <span>
+                    {sellerRating.totalReviews}{" "}
+                    {sellerRating.totalReviews === 1 ? "review" : "reviews"}
+                  </span>
+                </div>
+
+                <div className="seller-rating-distribution">
+                  {[5, 4, 3, 2, 1].map((star) => {
+                    const count = sellerRating.ratingDistribution[star] || 0;
+
+                    const percentage = sellerRating.totalReviews
+                      ? (count / sellerRating.totalReviews) * 100
+                      : 0;
+
+                    return (
+                      <div className="seller-rating-row" key={star}>
+                        <span>{star} ★</span>
+
+                        <div className="seller-rating-bar">
+                          <div style={{ width: `${percentage}%` }} />
+                        </div>
+
+                        <small>{count}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
 
             <p className="seller-note">
               Your transaction request will be sent to the seller. You can

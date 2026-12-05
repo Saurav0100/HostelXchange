@@ -5426,3 +5426,63 @@ textarea:focus-visible {
     flex-direction: column;
   }
 }
+
+
+/* Seller Rating Summary */
+.seller-rating-summary {
+  margin-top: 15px;
+  padding: 15px;
+  background: #fff9eb;
+  border-radius: 10px;
+}
+
+.seller-rating-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.seller-rating-score strong {
+  color: #d69e00;
+  font-size: 23px;
+}
+
+.seller-rating-score span {
+  color: #77827b;
+  font-size: 13px;
+}
+
+.seller-rating-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.seller-rating-row {
+  display: grid;
+  grid-template-columns: 35px 1fr 25px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #58665e;
+}
+
+.seller-rating-bar {
+  height: 7px;
+  background: #e7e9e3;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.seller-rating-bar div {
+  height: 100%;
+  background: #e2a500;
+  border-radius: 10px;
+}
+
+.seller-rating-loading {
+  margin-top: 12px;
+  color: #77827b;
+  font-size: 13px;
+}
